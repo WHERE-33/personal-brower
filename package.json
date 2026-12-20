@@ -1,0 +1,27 @@
+{
+  "name": "account-browser",
+  "version": "0.1.0",
+  "description": "Account-Based Personal Web Browser with isolated per-account environments, encrypted local SQLite cache, and Supabase cross-device synchronization.",
+  "main": "src/main/index.js",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.js",
+    "test:core": "node --test tests/crypto.test.js tests/storage.test.js tests/sync.test.js tests/isolation.test.js"
+  },
+  "keywords": [
+    "browser",
+    "electron",
+    "supabase",
+    "account-based",
+    "sync"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.45.4",
+    "dotenv": "^16.4.5",
+    "sql.js": "^1.11.0"
+  },
+  "devDependencies": {
+    "electron": "^31.7.7"
+  }
+}

@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PersonaWeb — Account-Based Browser</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body class="theme-dark">
+  <!-- AUTH / LOGIN SCREEN -->
+  <div id="auth-screen" class="auth-screen">
+    <div class="auth-container">
+      <div class="auth-brand">
+        <div class="brand-logo">PW</div>
+        <div>
+          <h1>PersonaWeb</h1>
+          <p class="muted">Account-Based Personal Web Browser</p>
+        </div>
+        <button id="btn-open-cloud-setup" class="btn btn-ghost btn-sm" title="Configure Supabase Cloud Backend">
+          Cloud Setup
+        </button>
+      </div>
+
+      <div id="cloud-status-banner" class="banner hidden"></div>
+
+      <div class="auth-grid">
+        <!-- Existing Device Accounts Switcher -->
+        <div class="card">
+          <h2>Accounts on This Device</h2>
+          <p class="muted small">Each account runs in its own isolated storage partition & encrypted vault.</p>
+          <div id="device-accounts-list" class="accounts-list"></div>
+        </div>
+
+        <!-- Auth Forms -->
+        <div class="card">
+          <div class="tabs-bar">
+            <button class="tab-btn active" data-auth-tab="login">Sign In</button>
+            <button class="tab-btn" data-auth-tab="register">Create Account</button>
+            <button class="tab-btn" data-auth-tab="recover">Recover</button>
+          </div>
+
+          <div id="auth-error" class="alert alert-error hidden"></div>
+          <div id="auth-success" class="alert alert-success hidden"></div>
+
+          <!-- Login Form -->
+          <form id="form-login" class="auth-form">
+            <label>Email or Local Username
+              <input type="text" id="login-identifier" required placeholder="you@example.com" />
+            </label>
+            <label>Password
+              <input type="password" id="login-password" required placeholder="Enter password" />
+            </label>
+            <input type="hidden" id="login-account-id" value="" />
+            <button type="submit" class="btn btn-primary full-width">Unlock & Launch Browser</button>
+          </form>
+
+          <!-- Register Form -->
+          <form id="form-register" class="auth-form hidden">
+            <div class="mode-toggle">
+              <label class="radio-card">
+                <input type="radio" name="reg-mode" value="cloud" checked />
+                <span><strong>Cloud Account</strong><small>Cross-device sync via Supabase</small></span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="reg-mode" value="local" />
+                <span><strong>Local-Only</strong><small>Stays strictly on this device</small></span>
+              </label>
+            </div>
+            <label>Display Name
+              <input type="text" id="reg-name" required placeholder="Alex Rivera" />
+            </label>
+            <label id="reg-identifier-label">Email Address
+              <input type="text" id="reg-identifier" required placeholder="alex@example.com" />
+            </label>
+            <label>Password (min 8 chars for cloud, 6 for local)
+              <input type="password" id="reg-password" required minlength="6" />
+            </label>
+            <label>Profile Accent Color
+              <input type="color" id="reg-color" value="#6366f1" />
+            </label>
+            <button type="submit" class="btn btn-primary full-width">Create Isolated Account</button>
+          </form>
+
+          <!-- Recover Form -->
+          <form id="form-recover" class="auth-form hidden">
+            <div class="mode-toggle">
+              <label class="radio-card">
+                <input type="radio" name="rec-mode" value="key" checked />
+                <span><strong>Recovery Key</strong><small>Reset local/cached vault password</small></span>
+              </label>
+              <label class="radio-card">
+                <input type="radio" name="rec-mode" value="email" />
+                <span><strong>Cloud Reset Email</strong><small>Send Supabase reset link</small></span>
+              </label>
+            </div>
+            <label>Email or Username
+              <input type="text" id="rec-identifier" required placeholder="you@example.com" />
+            </label>
+            <div id="rec-key-fields">
+              <label>Recovery Key
+                <input type="text" id="rec-key" placeholder="XXXX-XXXX-XXXX-..." />
+              </label>
+              <label>New Password
+                <input type="password" id="rec-new-password" placeholder="New password" />
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary full-width">Recover Account</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RECOVERY KEY DISPLAY MODAL -->
+  <div id="recovery-key-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Save Your Recovery Key</h3>
+      <p class="muted small">
+        This key unlocks your encrypted credentials and local profile if you forget your password.
+        Store it somewhere safe — it cannot be recovered later.
+      </p>
+      <div id="recovery-key-display" class="code-box"></div>
+      <button id="btn-close-recovery-modal" class="btn btn-primary full-width">I Saved My Recovery Key</button>
+    </div>
+  </div>
+
+  <!-- CLOUD SETUP MODAL -->
+  <div id="cloud-setup-modal" class="modal hidden">
+    <div class="modal-card">
+      <h3>Supabase Cloud Sync Setup</h3>
+      <p class="muted small">
+        Enter your Supabase project URL and Anon Key (or set them in <code>.env</code>).
+        Run <code>supabase/migrations/001_initial_schema.sql</code> in your project first.
+      </p>
+      <form id="form-cloud-setup" class="auth-form">
+        <label>Supabase URL
+          <input type="url" id="cloud-url" required placeholder="https://xyz.supabase.co" />
+        </label>
+        <label>Supabase Anon Key
+          <input type="text" id="cloud-key" required placeholder="eyJhbGciOi..." />
+        </label>
+        <div class="row gap">
+          <button type="button" id="btn-cancel-cloud-setup" class="btn btn-ghost">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Cloud Config</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATED BROWSER SHELL -->
+  <div id="browser-shell" class="browser-shell hidden">
+    <!-- Left Sidebar: Account, Workspaces & Tabs -->
+    <aside class="sidebar">
+      <div class="account-pill" id="active-account-card">
+        <div class="avatar" id="acct-avatar">A</div>
+        <div class="acct-meta">
+          <div class="acct-name" id="acct-name">User</div>
+          <div class="acct-mode muted small" id="acct-mode">Cloud</div>
+        </div>
+        <button id="btn-logout" class="btn btn-danger-ghost btn-xs" title="Save, Sync & Logout">Logout</button>
+      </div>
+
+      <div class="sync-bar">
+        <span id="sync-status-text" class="small muted">Idle</span>
+        <button id="btn-sync-now" class="btn btn-ghost btn-xs">Sync</button>
+      </div>
+
+      <div class="section-header">
+        <span>Workspaces</span>
+        <button id="btn-new-workspace" class="btn btn-ghost btn-xs" title="New Workspace">+</button>
+      </div>
+      <div id="workspaces-list" class="workspaces-list"></div>
+
+      <div class="section-header">
+        <span>Tabs</span>
+        <div class="row gap-xs">
+          <button id="btn-new-group" class="btn btn-ghost btn-xs" title="New Tab Group">Grp</button>
+          <button id="btn-new-tab" class="btn btn-ghost btn-xs" title="New Tab">+</button>
+        </div>
+      </div>
+      <div id="tabs-list" class="tabs-list"></div>
+    </aside>
+
+    <!-- Main Browser Area -->
+    <div class="main-column">
+      <header class="toolbar">
+        <div class="nav-buttons">
+          <button id="btn-back" class="icon-btn" title="Back">&#8592;</button>
+          <button id="btn-forward" class="icon-btn" title="Forward">&#8594;</button>
+          <button id="btn-reload" class="icon-btn" title="Reload">&#8635;</button>
+        </div>
+
+        <form id="form-omnibox" class="omnibox-wrap">
+          <input type="text" id="omnibox-input" placeholder="Search or enter URL..." />
+          <button type="button" id="btn-bookmark-current" class="icon-btn" title="Bookmark This Page">&#9734;</button>
+        </form>
+
+        <div class="feature-buttons">
+          <button class="icon-btn panel-trigger" data-panel="bookmarks" title="Bookmarks">Bookmarks</button>
+          <button class="icon-btn panel-trigger" data-panel="history" title="History">History</button>
+          <button class="icon-btn panel-trigger" data-panel="downloads" title="Downloads">Downloads</button>
+          <button class="icon-btn panel-trigger" data-panel="extensions" title="Extensions">Extensions</button>
+          <button class="icon-btn panel-trigger" data-panel="vault" title="Encrypted Password Vault">Vault</button>
+          <button class="icon-btn panel-trigger" data-panel="settings" title="Settings & Sync">Settings</button>
+        </div>
+      </header>
+
+      <div id="bookmarks-bar" class="bookmarks-bar"></div>
+
+      <!-- Native WebContentsView Viewport Anchor -->
+      <div id="web-viewport" class="web-viewport">
+        <div id="drawer-panel" class="drawer-panel hidden">
+          <div class="drawer-header">
+            <h3 id="drawer-title">Panel</h3>
+            <button id="btn-close-drawer" class="btn btn-ghost btn-sm">Back to Page</button>
+          </div>
+          <div id="drawer-body" class="drawer-body"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
